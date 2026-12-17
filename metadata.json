@@ -1,0 +1,6 @@
+{
+  "name": "AI Career Companion",
+  "description": "Find real fresher jobs in India, understand deterministic match scores, prepare fact-checked application kits, and draft grounded recruiter outreach.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
