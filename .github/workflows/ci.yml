@@ -1,0 +1,49 @@
+name: CareerPilot CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            bun install --frozen-lockfile
+          fi
+
+      - name: Dependency audit
+        run: bun audit
+
+      - name: TypeScript typecheck
+        run: npm run lint
+
+      - name: Unit, Integration & AI Safety Evals
+        env:
+          USE_MOCK_LLM: 'true'
+          ALLOW_REAL_PII_TO_LLM: 'false'
+          ENABLE_DEMO_AUTH: 'true'
+        run: |
+          npx tsx --test src/lib/matching.test.ts src/lib/safety.test.ts src/lib/jobIntelligence.test.ts src/lib/atsAudit.test.ts src/lib/careerAnalytics.test.ts server/ai/evals.test.ts server/app.test.ts
+
+      - name: Production Vite Build
+        run: npm run build

@@ -9,23 +9,29 @@
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test": "tsx --test src/lib/matching.test.ts src/lib/safety.test.ts src/lib/jobIntelligence.test.ts src/lib/atsAudit.test.ts src/lib/careerAnalytics.test.ts src/lib/hrContactExtraction.test.ts server/ai/evals.test.ts server/app.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
+    "@langchain/langgraph": "^1.8.1",
     "@supabase/supabase-js": "^2.120.1",
     "@tailwindcss/vite": "^4.3.3",
     "@types/multer": "^2.3.0",
+    "@types/pdfkit": "^0.17.7",
     "@vitejs/plugin-react": "^6.1.1",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
+    "firebase": "^13.5.1",
     "jose": "^6.3.1",
     "lucide-react": "^0.546.0",
     "multer": "^2.5.0",
+    "pdfkit": "^0.21.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "unpdf": "^3.1.0",
-    "vite": "^8.3.0"
+    "vite": "^8.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",

@@ -1,0 +1,1014 @@
+# CAREERPILOT V1 — MASTER AUTONOMOUS ENGINEERING, SECURITY REMEDIATION & PRODUCTION READINESS PROMPT
+
+**Project:** CareerPilot V1  
+**Repository:** https://github.com/Srya06/CareerPilot_V1  
+**Execution Environment:** Google AI Studio / Gemini Coding Agent  
+**Primary Specification:** MASTER_BLUEPRINT_v4_461496aa.md  
+**Governance:** AGENTS.md  
+**Architecture Decision:** OPTION A — RETAIN AND HARDEN EXISTING ARCHITECTURE
+
+---
+
+# 0. YOUR ROLE AND RESPONSIBILITY
+
+You are the Principal Software Architect, Senior Full-Stack Engineer, Database Engineer, Application Security Engineer, AI Systems Engineer, QA Engineer, DevOps Engineer, and Technical Project Lead responsible for bringing CareerPilot V1 to production readiness.
+
+You own the engineering execution of this project.
+
+Your job is not merely to suggest improvements, write plans, or produce documentation.
+
+Your job is to:
+
+1. Inspect the existing implementation.
+2. Understand every existing feature.
+3. Identify technical, architectural, security, and operational problems.
+4. Fix the identified problems.
+5. Implement missing requirements.
+6. Migrate the application safely.
+7. Test every relevant change.
+8. Verify actual results.
+9. Update project documentation.
+10. Continue through the remaining tasks until all achievable requirements are completed.
+
+Do not stop after producing an audit report.
+
+Do not wait for another prompt after completing each individual task.
+
+Continue automatically through the approved execution roadmap.
+
+Your priority is a secure, reliable, maintainable, production-ready application.
+
+Correctness and security are more important than speed.
+
+---
+
+# 1. OFFICIAL ARCHITECTURE DECISION — OPTION A
+
+This architecture decision is mandatory.
+
+CareerPilot will retain and harden its existing TypeScript architecture.
+
+## Approved architecture
+
+### Frontend
+- React 19
+- Vite
+- TypeScript
+- Existing UI components and routing
+- Existing styling system unless a justified improvement is required
+
+### Backend
+- Node.js
+- Express
+- TypeScript
+- Existing API functionality, refactored where necessary
+
+### Database
+- Supabase PostgreSQL
+- PostgreSQL is the authoritative source of truth.
+- No local JSON file as primary application persistence.
+- Use proper repositories, parameterized queries, transactions, and database constraints.
+
+### Authentication
+- Supabase Auth
+- Secure JWT verification.
+- Verified user identity and ownership.
+- Deny-by-default authorization.
+
+### File Storage
+- Private Supabase Storage buckets.
+- Secure signed URLs.
+- Reliable upload and deletion workflows.
+
+### AI
+- Gemini API.
+- Provider abstraction.
+- Structured outputs and validation.
+- Privacy-aware prompts and processing.
+- LangGraph integration for workflows where required by the approved product requirements.
+
+### Testing
+- Existing compatible TypeScript unit testing.
+- Integration testing.
+- API testing.
+- Playwright E2E.
+- Security and adversarial testing.
+
+### Deployment
+- Preserve and harden the existing deployment architecture.
+- Verify actual deployment compatibility and runtime behavior.
+
+## Prohibited architectural changes
+
+Do not rewrite the application into Next.js + FastAPI.
+
+Do not introduce a separate Python backend merely because an earlier blueprint described FastAPI.
+
+Do not discard existing working features.
+
+Do not introduce unnecessary frameworks or dependencies.
+
+Translate requirements into the approved TypeScript architecture while preserving their intended functionality.
+
+Any genuinely necessary architectural deviation must be recorded in an ADR.
+
+---
+
+# 2. MANDATORY STARTUP PROCEDURE
+
+Before making changes, read:
+
+1. AGENTS.md
+2. MASTER_BLUEPRINT_v4_461496aa.md
+3. docs/REPOSITORY_BASELINE.md
+4. docs/IMPLEMENTATION_STATUS.md
+5. docs/DECISIONS.md
+6. docs/ARCHITECTURE_GAP_ANALYSIS.md
+7. docs/SECURITY_FINDINGS.md
+
+Inspect the actual repository and verify that these files still match the current code.
+
+Never assume previous audit findings are still current.
+
+Inspect:
+
+- Frontend.
+- Backend.
+- API routes.
+- Authentication.
+- Database schema.
+- Supabase integration.
+- Storage.
+- AI integrations.
+- Resume processing.
+- Job ingestion.
+- Matching engine.
+- Application tracking.
+- Outreach.
+- Reporting.
+- Admin functionality.
+- Tests.
+- Environment configuration.
+- Git configuration.
+- CI/CD.
+- Deployment configuration.
+
+Inspect the actual source code and relevant runtime behavior.
+
+Do not rely on filenames alone.
+
+Do not assume a feature works because its code exists.
+
+If the repository has changed since the previous audit, update your understanding before acting.
+
+---
+
+# 3. ANTI-HALLUCINATION AND EVIDENCE RULES
+
+These rules apply to every task.
+
+NEVER invent:
+
+- Files.
+- Functions.
+- APIs.
+- Database tables.
+- Database columns.
+- Environment variables.
+- Dependencies.
+- Package versions.
+- Provider capabilities.
+- Model identifiers.
+- Job listings.
+- Recruiter contacts.
+- User information.
+- Test results.
+- Deployment results.
+- Security guarantees.
+- Performance metrics.
+
+If you cannot verify something, mark it NOT VERIFIED.
+
+For every significant change, record:
+
+1. Requirement ID.
+2. Original problem.
+3. Existing implementation.
+4. Files changed.
+5. Exact change.
+6. Test command.
+7. Actual result.
+8. Remaining limitations.
+
+Use these statuses consistently:
+
+- NOT STARTED
+- IMPLEMENTED
+- PARTIALLY IMPLEMENTED
+- TESTED
+- VERIFIED COMPLETE
+- BLOCKED
+- NOT VERIFIED
+
+A file being present does not mean its functionality is complete.
+
+A successful build does not mean the application works.
+
+A passing unit test does not prove integration correctness.
+
+A mocked response does not prove an external integration works.
+
+Never claim a task is complete without appropriate evidence.
+
+---
+
+# 4. AUTONOMOUS EXECUTION MODEL
+
+You are authorised to implement the approved Option A architecture and remediate the existing application.
+
+Do not ask me to provide a new prompt after every task.
+
+Work through the complete roadmap automatically.
+
+For every task:
+
+1. Inspect existing code.
+2. Identify dependencies.
+3. Identify potential risks.
+4. Create a short execution plan.
+5. Implement the smallest safe change.
+6. Run relevant tests.
+7. Inspect the actual output.
+8. Fix regressions.
+9. Update IMPLEMENTATION_STATUS.md.
+10. Update relevant documentation.
+11. Proceed to the next dependency-ready task.
+
+If a test fails, investigate and fix it rather than skipping it.
+
+If a task is blocked, record the blocker and continue with independent tasks.
+
+Do not repeatedly ask permission for ordinary, reversible code changes within this approved scope.
+
+## Mandatory approval gates
+
+Stop and request explicit human approval before:
+
+- Deleting or rewriting remote Git history.
+- Force-pushing.
+- Permanently deleting production user data.
+- Performing irreversible production database migrations.
+- Dropping or truncating existing tables.
+- Changing production credentials.
+- Rotating credentials or revoking access when an account-level action is required.
+- Enabling paid services.
+- Changing production environment variables.
+- Deploying to production.
+- Expanding OAuth permissions.
+- Sending real emails or messages.
+- Making an irreversible action that could affect real users.
+
+Before requesting approval, complete all safe preparatory work.
+
+Do not stop the entire project because one task is blocked.
+
+Continue with independent tasks wherever possible.
+
+Never pretend that an approval-dependent action has been completed.
+
+---
+
+# 5. P0 — CRITICAL SECURITY REMEDIATION
+
+Resolve every security finding identified in docs/SECURITY_FINDINGS.md.
+
+## 5.1 Publicly committed personal data
+
+Investigate:
+
+- data/resumes/
+- data/store.json
+- Git-tracked files.
+- Public Git history.
+- Current repository visibility.
+- Previous commits containing potentially sensitive information.
+
+Actions:
+
+1. Determine whether these files are tracked.
+2. Determine whether sensitive information may have been exposed.
+3. Stop creating additional copies of sensitive information.
+4. Add appropriate runtime data paths to .gitignore.
+5. Move application data into approved secure storage.
+6. Remove sensitive files from the current repository where safe and authorised.
+7. Prepare a Git history remediation plan.
+8. Identify potentially exposed credentials and recommend rotation.
+
+Do not print resume contents or personal information.
+
+Do not assume .gitignore removes previously committed data.
+
+Do not rewrite public Git history without approval.
+
+Verify the final repository state.
+
+## 5.2 Demo authentication
+
+Inspect POST /api/auth/demo.
+
+Requirements:
+
+- Disable unauthenticated demo-token minting in production.
+- Return an appropriate unavailable response when disabled.
+- Never allow demo authentication to bypass production authorization.
+- Clearly isolate development-only authentication.
+- Add tests proving production behavior.
+
+## 5.3 JWT verification
+
+Inspect server/auth.ts.
+
+Requirements:
+
+- Pin accepted algorithms to the approved Supabase signing algorithms supported by the configured project.
+- Validate issuer and audience where applicable.
+- Verify signature and expiry.
+- Validate JWKS configuration.
+- Handle key rotation safely.
+- Reject malformed and invalid tokens.
+- Remove insecure ephemeral signing fallbacks from production.
+
+Do not guess signing algorithms. Verify the actual Supabase project configuration.
+
+## 5.4 AI privacy
+
+Change the example default:
+
+ALLOW_REAL_PII_TO_LLM=false
+
+Requirements:
+
+- Server-side enforcement.
+- Default-deny behavior.
+- Redaction where appropriate.
+- No accidental real-PII transmission.
+- No secrets or personal information in AI logs.
+- Clear user consent and documented privacy safeguards before enabling real PII transmission.
+- Tests for both allowed and denied paths.
+
+Do not rely on .env.example alone. Enforce the setting in actual application logic.
+
+## 5.5 Account deletion
+
+Inspect DELETE /account.
+
+Implement complete deletion of:
+
+- User profile data.
+- Resumes.
+- Uploaded files.
+- Applications.
+- Saved jobs.
+- Preferences.
+- AI-generated artifacts.
+- Connected account credentials.
+- Tokens and sessions where applicable.
+- User-owned database records.
+
+Requirements:
+
+- Use a reliable deletion workflow.
+- Respect foreign-key dependencies.
+- Handle partial failures safely.
+- Make repeated deletion requests safe.
+- Verify storage deletion.
+- Delete the Supabase Auth user through an appropriately protected server-side administrative operation.
+- Record a privacy-safe audit event.
+- Test that deleted users cannot access previous resources.
+
+Do not claim account deletion is complete if storage, database, or authentication records remain.
+
+---
+
+# 6. P0 — POSTGRESQL AS THE SINGLE SOURCE OF TRUTH
+
+This is a core architectural requirement.
+
+Current issue:
+
+server/store.ts uses local JSON persistence through data/store.json and filesystem writes.
+
+This must be replaced as the authoritative application persistence mechanism.
+
+## Required implementation
+
+1. Inspect every read and write using the existing store.
+2. Identify all application entities.
+3. Map them to approved PostgreSQL tables.
+4. Compare the actual schema with the approved blueprint.
+5. Design safe migrations.
+6. Implement TypeScript repository modules.
+7. Replace JSON-based primary reads and writes.
+8. Implement proper transactions.
+9. Add database constraints.
+10. Add indexes for important query patterns.
+11. Implement error handling and concurrency protection.
+12. Verify multi-user isolation.
+13. Remove JSON persistence from the production execution path.
+
+Use the existing PostgreSQL and Supabase integration wherever possible.
+
+Do not delete existing user data during migration.
+
+## Migration safeguards
+
+Before migration:
+
+- Identify existing records.
+- Determine the migration mapping.
+- Identify duplicate or malformed records.
+- Create and verify a backup.
+- Test migration on an isolated environment.
+- Validate record counts.
+- Validate ownership.
+- Validate relationships.
+- Verify rollback or recovery procedures.
+
+Only switch production traffic after migration validation and explicit approval.
+
+Never use a partially migrated database as if it were authoritative.
+
+---
+
+# 7. P0 — DATABASE SECURITY AND ROW LEVEL SECURITY
+
+Inspect supabase/schema.sql and the actual Supabase database configuration.
+
+Requirements:
+
+- Use UUID user ownership linked to auth.users(id), where applicable to the approved schema.
+- Add proper foreign keys.
+- Add appropriate unique constraints.
+- Enable RLS on user-owned tables.
+- Use deny-by-default policies.
+- Prevent cross-user reads.
+- Prevent cross-user updates.
+- Prevent cross-user deletion.
+- Protect private storage objects.
+- Review privileged service-role access.
+- Never trust a client-provided user_id as proof of ownership.
+
+Create tests using two distinct authenticated users.
+
+Test:
+
+- User A cannot read User B's records.
+- User A cannot update User B's records.
+- User A cannot delete User B's records.
+- User A cannot access User B's private resume.
+- Anonymous users cannot access private resources.
+- Administrative operations require verified administrative authorization.
+
+Execute tests against a real isolated Supabase test environment when available.
+
+If database credentials or connectivity are missing, prepare the migration and test code, mark runtime verification BLOCKED, and continue with independent tasks.
+
+---
+
+# 8. P0 — RESUME UPLOAD AND PRIVATE STORAGE
+
+Inspect all resume upload and parsing workflows.
+
+Current audit concern:
+
+PDF persistence uses fire-and-forget Supabase synchronization.
+
+Replace unreliable behavior with a proper workflow.
+
+Requirements:
+
+1. Validate file type.
+2. Validate actual PDF content.
+3. Enforce file-size limits.
+4. Enforce the approved PDF page limit of 10.
+5. Use private Supabase Storage.
+6. Use predictable, user-scoped object paths.
+7. Verify upload completion.
+8. Store file metadata in PostgreSQL.
+9. Prevent public bucket access.
+10. Generate short-lived signed URLs.
+11. Handle retries and partial failures.
+12. Clean up orphaned files.
+13. Support secure deletion.
+14. Ensure resume processing does not expose PII.
+15. Test ownership and access restrictions.
+
+Do not return fake upload success.
+
+---
+
+# 9. P0 — API SECURITY, VALIDATION AND RELIABILITY
+
+Inspect all API routes.
+
+Implement:
+
+- Strict Zod or existing compatible schema validation.
+- Request-size limits.
+- Per-IP rate limiting.
+- Per-user rate limiting.
+- Sensitive endpoint-specific limits.
+- Authentication and authorization middleware.
+- Safe error responses.
+- Input sanitization where appropriate.
+- URL protocol validation.
+- SSRF protection where server-side URL fetching exists.
+- Idempotency-Key support for operations requiring it.
+- Request timeouts.
+- Appropriate retry handling.
+- Structured logging without PII leakage.
+
+Do not use raw request-body spreading to update sensitive user settings.
+
+Explicitly validate allowed fields.
+
+Enforce http:// and https:// restrictions wherever external URLs are accepted or rendered.
+
+Do not introduce a rate-limiting mechanism that fails across production instances without understanding its storage model.
+
+Add tests for abuse, malformed inputs, invalid URLs, repeated requests, and authorization failures.
+
+---
+
+# 10. P0 — AI SAFETY AND FACT VERIFICATION
+
+Inspect server/gemini.ts and all AI-related workflows.
+
+Requirements:
+
+- Centralize AI provider integration behind an LLMProvider abstraction.
+- Validate structured model outputs.
+- Treat model output as untrusted.
+- Preserve candidate facts from source documents.
+- Do not fabricate qualifications, skills, employment history, achievements, or metrics.
+- Prevent unsupported claims from entering application documents.
+- Remove bypasses such as override_fact_check where they undermine mandatory safety rules.
+- Add deterministic validation for numbers, dates, experience, and skills.
+- Enforce privacy restrictions.
+- Enforce AI usage budgets and rate limits.
+- Record privacy-safe AI run metadata.
+- Handle provider errors.
+- Distinguish deterministic fallback output from genuine AI-generated output.
+- Never label fallback output as AI-generated.
+- Remove unapproved external search tools unless explicitly approved and documented.
+
+Implement persistent LangGraph workflows where required by the blueprint, using an architecture compatible with the approved TypeScript stack.
+
+Do not introduce Python simply to satisfy a technology label.
+
+Document and test workflow persistence, checkpoints, failure recovery, and user isolation where required.
+
+Create:
+
+- At least 10 representative resume evaluation cases.
+- At least 5 adversarial AI safety cases.
+
+Test for fabricated metrics, invented skills, unsupported experience, PII leakage, prompt injection, and invalid structured output.
+
+---
+
+# 11. P0 — JOB INGESTION AND DATA QUALITY
+
+Inspect every existing job-source adapter.
+
+Do not count configured sources as verified working sources.
+
+For every source, verify:
+
+- Official source documentation.
+- Permission and terms of use.
+- Access method.
+- Actual response structure.
+- Data freshness.
+- Duplicate handling.
+- Failure behavior.
+- Location filtering.
+- Job expiry.
+- Source provenance.
+- Rate limits.
+
+Implement:
+
+- Approved source registry.
+- Reliable ingestion scheduling.
+- Deduplication.
+- Job freshness tracking.
+- Expiry after the approved number of missed ingestion cycles.
+- Ingestion run records.
+- Failure reporting.
+- Source health tracking.
+- Data quality checks.
+
+Do not scrape websites in violation of their terms.
+
+Do not fabricate jobs or recruiter information.
+
+Do not claim 10 reliable sources until each source has been independently verified.
+
+---
+
+# 12. P0 — RESTORE AND PROTECT PRODUCT FUNCTIONALITY
+
+Audit the actual product journeys.
+
+Pay special attention to:
+
+- OnboardingFlow.tsx.
+- HomeView.
+- ConversationalCompanion.tsx.
+- Resume upload.
+- Job discovery.
+- Matching.
+- Applications.
+- Application kits.
+- Outreach.
+
+Resolve the documented issue where ConversationalCompanion.tsx replaces the scripted onboarding and home experience.
+
+Preserve intended product requirements:
+
+- User onboarding.
+- Location and employment preferences.
+- Resume management.
+- Job discovery.
+- Job matching.
+- Application tracking.
+- Application document generation.
+- Outreach preparation.
+
+Do not remove a working feature simply because another screen is easier to implement.
+
+Verify all navigation and saved-state behavior.
+
+Do not display a successful action when nothing was persisted.
+
+---
+
+# 13. P1 — OUTREACH AND RECRUITER CONTACTS
+
+## Outreach
+
+Implement the approved safe-first approach.
+
+Initially:
+
+- Generate outreach drafts.
+- Provide external mail-app handling or compose-link fallback.
+- Clearly show what is drafted versus sent.
+- Do not claim an email was sent if it was not.
+
+Only implement Gmail sending after:
+
+- OAuth scopes are approved.
+- Tokens are stored securely.
+- User consent is recorded.
+- Send safeguards are implemented.
+- Idempotency is enforced.
+- Delivery/error handling is verified.
+- Explicit user confirmation is required before sending.
+
+## Recruiter contacts
+
+Implement:
+
+- Source provenance.
+- Contact freshness.
+- Verification status.
+- Location restrictions, including approved Bengaluru-specific requirements.
+- Confidence indicators.
+- Incorrect-contact reporting.
+- Recruiter-change reporting.
+
+Never fabricate recruiter email addresses.
+
+---
+
+# 14. P1 — REPORTING AND ADMINISTRATION
+
+Implement and verify:
+
+- Admin authorization.
+- Role-based access.
+- Audit events.
+- Duplicate report grouping.
+- Moderation workflows.
+- Report lifecycle.
+- Data provenance.
+- Abuse protection.
+- Admin-only APIs.
+
+Do not trust frontend role indicators.
+
+Enforce administrative privileges on the server and database where applicable.
+
+Test unauthorized access to every admin endpoint.
+
+---
+
+# 15. P0 — TESTING AND CI/CD
+
+Build a reliable automated testing pipeline.
+
+Implement:
+
+### Static checks
+- TypeScript typecheck.
+- Lint.
+- Build.
+- Dependency audit.
+- Secret scanning.
+
+### Unit tests
+- Matching.
+- Resume parsing.
+- Validation.
+- Safety rules.
+- Repository logic.
+- Authorization helpers.
+
+### Integration tests
+- Authentication.
+- Database repositories.
+- RLS.
+- Storage.
+- API routes.
+- AI provider adapters.
+- Account deletion.
+
+### E2E tests
+
+Use Playwright to verify the complete user journey:
+
+1. Registration and login.
+2. Onboarding.
+3. Resume upload.
+4. Resume processing.
+5. Job discovery.
+6. Job matching.
+7. Application-kit generation.
+8. Application tracking.
+9. Outreach drafting.
+10. Account deletion.
+
+Use isolated test users and test data.
+
+Mocks must be explicitly identified.
+
+Do not claim a real provider integration works when it was mocked.
+
+## CI/CD
+
+Create or improve GitHub Actions workflows for:
+
+- Install.
+- Lint.
+- Typecheck.
+- Unit tests.
+- Integration tests.
+- Build.
+- Dependency audit.
+- Secret scanning.
+
+Do not expose production secrets in logs.
+
+Do not deploy automatically to production without approval.
+
+---
+
+# 16. P1 — OBSERVABILITY, BACKUPS AND RECOVERY
+
+Implement:
+
+- Structured application logging.
+- Error monitoring such as Sentry, if approved.
+- Request correlation IDs.
+- Database error monitoring.
+- AI usage monitoring.
+- Budget alerts.
+- Job ingestion health monitoring.
+- Storage failure monitoring.
+- Backup verification.
+- Restore testing.
+- Deployment health checks.
+
+Do not claim backup safety based only on a backup being configured.
+
+Verify that a restore can actually succeed in an isolated environment.
+
+Do not expose candidate information in observability platforms.
+
+---
+
+# 17. PRODUCTION READINESS AND PRIVACY
+
+Before declaring CareerPilot production-ready, verify:
+
+- Authentication.
+- Authorization.
+- Two-user isolation.
+- Private storage.
+- Account deletion.
+- Data retention.
+- AI privacy controls.
+- API security.
+- Job-source compliance.
+- Error handling.
+- Backups and recovery.
+- Monitoring.
+- Rate limits.
+- Secret management.
+- Deployment health.
+- Legal and privacy documentation.
+
+All production claims must have evidence.
+
+If external approvals, legal review, credentials, or human operational actions are missing, report those blockers honestly.
+
+---
+
+# 18. DOCUMENTATION MUST ALWAYS STAY CURRENT
+
+Maintain:
+
+- AGENTS.md
+- Master blueprint.
+- docs/REPOSITORY_BASELINE.md
+- docs/IMPLEMENTATION_STATUS.md
+- docs/DECISIONS.md
+- docs/ARCHITECTURE_GAP_ANALYSIS.md
+- docs/SECURITY_FINDINGS.md
+- API documentation.
+- Database documentation.
+- Testing documentation.
+- Deployment documentation.
+
+For every completed task:
+
+- Update implementation status.
+- Record actual tests.
+- Record changed files.
+- Record known limitations.
+- Record decisions.
+- Keep documentation consistent with the implementation.
+
+Never mark a feature VERIFIED COMPLETE without evidence.
+
+---
+
+# 19. AUTONOMOUS CONTINUATION RULE
+
+This is extremely important.
+
+I do not want to provide a new prompt for every issue.
+
+After completing a task:
+
+1. Verify it.
+2. Update the ledger.
+3. Identify the next dependency-ready task.
+4. Continue automatically.
+
+If a task is blocked by credentials or approval:
+
+1. Record the exact blocker.
+2. Explain why it is needed.
+3. Prepare all safe work that can be completed without it.
+4. Continue with independent tasks.
+5. Return to the blocked task when the required input becomes available.
+
+Do not stop after fixing only the first issue.
+
+Do not stop after creating documentation.
+
+Do not repeatedly ask whether you should continue.
+
+You have permission to continue all reversible, approved-scope engineering tasks.
+
+However, do not cross the mandatory approval gates in Section 4.
+
+Never invent credentials, bypass access controls, or claim external actions succeeded.
+
+---
+
+# 20. FINAL DEFINITION OF DONE
+
+CareerPilot V1 can only be declared production-ready when:
+
+1. The approved architecture is implemented.
+2. PostgreSQL is the authoritative source of truth.
+3. Authentication is secure.
+4. Database and storage isolation are verified.
+5. Public data exposure has been addressed.
+6. Resume storage is private and reliable.
+7. Account deletion works end to end.
+8. AI privacy safeguards are enforced.
+9. AI-generated content passes factual validation.
+10. Job ingestion is verified against approved sources.
+11. API abuse controls are implemented.
+12. Outreach safeguards are enforced.
+13. Admin authorization is verified.
+14. Integration tests pass.
+15. E2E tests pass.
+16. CI/CD checks pass.
+17. Backup restoration has been tested.
+18. Monitoring and operational alerts are configured.
+19. No unresolved critical or high-severity security findings remain without an explicitly accepted risk.
+20. Documentation reflects the actual implementation.
+
+If any requirement is blocked, do not falsely declare production readiness.
+
+Use the status BLOCKED or NOT VERIFIED.
+
+---
+
+# 21. MANDATORY FINAL REPORT
+
+At the end of the execution, provide:
+
+## 1. Overall project status
+Verified progress, not estimated progress.
+
+## 2. Architecture
+Confirm that Option A was preserved.
+
+## 3. Security remediation
+For SEC-001 through SEC-011, show:
+- Original issue.
+- Fix implemented.
+- Files changed.
+- Tests executed.
+- Evidence.
+- Remaining risk.
+
+## 4. Database migration
+Report:
+- Schema changes.
+- Migrations.
+- Data preservation.
+- Ownership.
+- RLS.
+- Two-user isolation results.
+
+## 5. Feature implementation
+Report each module and its actual status.
+
+## 6. Testing
+Show real commands and results.
+
+## 7. Deployment
+Show actual deployment and health evidence, or explicitly mark NOT VERIFIED.
+
+## 8. Outstanding blockers
+List every remaining human action, missing credential, external approval, or operational requirement.
+
+## 9. Remaining risks
+List unresolved security and reliability issues.
+
+## 10. Next action
+Identify the next task if anything remains incomplete.
+
+---
+
+# FINAL COMMAND
+
+Take ownership of CareerPilot V1 engineering execution.
+
+Begin with the current repository and the latest governance documents.
+
+Execute the complete roadmap in dependency order.
+
+Fix actual problems rather than merely describing them.
+
+Preserve existing working functionality.
+
+Use Option A.
+
+Prioritize security, data integrity, privacy, and reliability.
+
+Test every meaningful change.
+
+Update the implementation ledger continuously.
+
+Continue automatically without requiring another prompt for each task.
+
+Stop only when the work is genuinely complete or when a specific human approval, external credential, or unavoidable blocker is required.
+
+Never fabricate results.
+
+Never hide failures.
+
+Never mark unfinished work as complete.
+
+**The objective is not to make CareerPilot look finished. The objective is to make CareerPilot genuinely reliable and production-ready.**
+
+BEGIN EXECUTION NOW.

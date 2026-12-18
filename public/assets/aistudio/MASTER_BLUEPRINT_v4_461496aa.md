@@ -912,4 +912,99 @@ Done = acceptance criteria verified, states handled, tests/lint/typecheck pass, 
 **Measure:** onboarding completion, parse corrections, jobs saved, "match was useful" votes, kits approved, user-confirmed applications, 7-day return, stale-link reports, AI cost per active user.
 
 ---
+
+# 19. REPOSITORY REALITY, EVIDENCE AND EXECUTION CONTROL
+
+> This section is binding on every AI agent (Google AI Studio, Antigravity, Gemini, or any coding agent) and human contributor working on CareerPilot V1. It governs how this blueprint relates to the live repository and overrides convenience, speed, or guesswork whenever code and specification diverge.
+
+## Rule 1 — Blueprint vs Repository Reality Separation
+1. Sections **0–18** of this document define the **TARGET architecture and product specification** for CareerPilot V1.
+2. The live workspace/repository files define the **CURRENT implementation**. They may diverge significantly in framework, API prefix, storage engine, schema completeness, UI flows, and security controls.
+3. No agent or contributor may assume any target technology, route, table, LangGraph workflow, security control, rate limit, or test suite described in this blueprint exists until verified directly in workspace source files.
+4. Authoritative reality tracking lives in `/AGENTS.md`, `/docs/REPOSITORY_BASELINE.md`, `/docs/IMPLEMENTATION_STATUS.md`, `/docs/DECISIONS.md`, `/docs/ARCHITECTURE_GAP_ANALYSIS.md`, and `/docs/SECURITY_FINDINGS.md`. When code conflicts with Sections 0–18, record the conflict in `/docs/DECISIONS.md` and `/docs/ARCHITECTURE_GAP_ANALYSIS.md` before changing architecture.
+
+## Rule 2 — Anti-Hallucination & Evidence Verification Rule
+1. Never invent, extrapolate, or memory-guess file paths, line numbers, API endpoints, database tables/columns, environment variables, package dependencies, UI states, or command outputs.
+2. Every factual claim in code reviews, status docs, handoffs, or final user responses must cite **direct inspection or execution evidence** (`file:line`, executed command + exit code + verbatim summary, or observed UI state).
+3. Distinguish explicitly between:
+   - **Verified from source code** (read directly via file inspection),
+   - **Verified by execution** (observed from actual command/test/runtime output in the current environment),
+   - **NOT VERIFIED / UNKNOWN** (e.g., remote GitHub history, remote Supabase cloud state, live Vercel logs, unexecuted integration/E2E suites).
+4. If something has not been inspected or executed, state `NOT VERIFIED` or `UNKNOWN`. Never say "fixed", "works", "deployed", "tested", or "complete" without fresh proof.
+
+## Rule 3 — Mandatory Status Classification
+Every feature, module (`M01`–`M14`), endpoint, table, or task must be classified strictly using **one of these exact seven statuses**:
+
+| Status | Meaning |
+| --- | --- |
+| `NOT STARTED` | Zero corresponding code or tests exist in the repository. |
+| `IMPLEMENTED` | Code exists in source files for the primary path, but automated verification and full acceptance checks are not yet proven. |
+| `PARTIALLY IMPLEMENTED` | Some files or sub-behaviors exist, while required blueprint behaviors, persistence, routes, UI flows, guardrails, or acceptance gates remain missing or divergent. |
+| `TESTED` | Automated tests cover the implemented scope and were directly executed with passing output, though full E2E/security/production acceptance checks are not yet closed. |
+| `VERIFIED COMPLETE` | All target acceptance criteria, security checks, edge/error states, automated tests, browser/runtime checks, and doc updates have been directly verified with evidence. |
+| `BLOCKED` | Progress cannot safely proceed due to a missing human gate (`H1`–`H7`), missing credential/infrastructure, failing dependency, or unresolved architectural conflict. |
+| `NOT VERIFIED` | Code or infrastructure may exist (locally or remotely), but could not be inspected or executed cleanly in this environment. |
+
+## Rule 4 — Completion Evidence Checklist
+No module, PR, or task may be marked `VERIFIED COMPLETE` unless **every** applicable item below is verified and recorded in `/docs/IMPLEMENTATION_STATUS.md`:
+1. Exact verified file paths created or modified (`file:line`).
+2. Verified frontend entry points and backend route/handler wiring.
+3. Validated request/response types, enums, and persistence schemas.
+4. Verified auth, role, ownership (`user_id` / `owner_user_id`), and security boundary enforcement.
+5. Verified error, empty, loading, boundary, and refusal/fallback states.
+6. Exact test/lint/typecheck/build commands run **after the final edit**, with raw pass counts and exit codes.
+7. Observed rendered UI behavior (screenshots, DOM state, console/network errors clean) for any UI change.
+8. Updated governance docs (`/docs/IMPLEMENTATION_STATUS.md`, `/docs/DECISIONS.md` if applicable, `/docs/SECURITY_FINDINGS.md` if security surface changed).
+
+## Rule 5 — Architecture Change & Stack Deviation Approval Rule
+1. No agent may unilaterally rewrite the tech stack, change deployment topology, replace the database engine, change auth/session design, alter `/v1/*` vs `/api/*` API contracts, adopt unapproved job/contact sources, or drop required safety guardrails (such as manual apply confirmation, fact-check blocking, or H6 PII-to-LLM approval).
+2. Any deviation from Sections 0–18 **requires**:
+   - A written Architecture Decision Record (ADR) in `/docs/DECISIONS.md` explaining current code, blueprint target, trade-offs, security/maintenance impact, and options; AND
+   - **Explicit human approval** before propagating or locking in the divergence.
+3. Already-existing undocumented divergences discovered during audit must be marked `UNAPPROVED CODE DIVERGENCE — REQUIRES HUMAN DECISION` in `/docs/DECISIONS.md` until a human approves keeping them as intentional evolution or schedules alignment to the blueprint.
+
+## Rule 6 — Database & Schema Change Control
+1. `/supabase/schema.sql` (and Alembic migrations if the target Python backend is adopted) must remain synchronized with code models and Section 8's target data model.
+2. Any table omission, column difference, missing foreign key (`auth.users(id) on delete cascade`), missing unique index, or missing RLS policy must be explicitly logged in `/docs/ARCHITECTURE_GAP_ANALYSIS.md` and `/docs/SECURITY_FINDINGS.md`.
+3. JSON-file or in-memory persistence (`data/store.json`) is strictly a non-authoritative local/dev store unless explicitly approved via ADR; agents must never report Supabase/Postgres persistence as verified complete when reads/writes resolve from local JSON files or non-blocking background syncs.
+4. Destructive schema changes, production migrations, or real-user table backfills require explicit human sign-off and verified rollback steps.
+
+## Rule 7 — Module Scope & Single-Task Discipline
+1. Respect blueprint build phases (`P0` foundation/core loop -> `P1` outreach/contacts -> `P2` polish/launch). Do not expand scope into unrequested P1/P2 features while P0 acceptance or security gates (`A1`–`A6`) remain broken or `PARTIALLY IMPLEMENTED`.
+2. Execute **one cohesive scoped task at a time**. Do not bundle unrelated refactors, dependency upgrades, or cosmetic rewrites into a targeted fix.
+3. Do not add unrequested chatbots, "Ask AI" free-text assistants, or synthetic sample data. Note Section 4.1: onboarding is a scripted, deterministic flow, not an open-ended LLM chat.
+
+## Rule 8 — Mock, Fallback, and Simulation Transparency
+1. Any demo authentication (`/api/auth/demo`), seeded/mock provider (`FakeProvider`), heuristic/regex fallback parser (`extractResumeTextDeterministic`), fallback kit/outreach builder (`buildFactCitedKitFallback`), or external web search fallback (`web_search`) must be labeled explicitly in code, API payloads (when surfaced), documentation, and test reports.
+2. Deterministic fallbacks and demo sessions **must never** be presented as passing verification of real LLM extraction, real OAuth/Gmail delivery, real Supabase Row-Level Security, or real job-source scraping.
+3. Production builds must provide a hard environment/safety gate separating demo/test conveniences from live candidate workflows.
+
+## Rule 9 — Security & Ownership Verification Rule
+1. Every authenticated route must enforce server-side session verification (`jwtVerify` with explicit asymmetric `algorithms` pinning for JWKS, strict `iss`/`aud`, no weak or ephemeral signing fallbacks in production) and derive `user_id` strictly from the verified token — never from request body/query params.
+2. Every user-owned query, mutation, upload, export, and deletion must scope strictly by `user_id` / `owner_user_id` (verified by two-user isolation tests per Section 12).
+3. All external URLs (`job.url`, `contact.source_url`, `report.evidence_url`) must validate protocol (`https:` / `http:` only; reject `javascript:`, `data:`, `file:`) both on ingestion/save and prior to UI `<a href>` rendering.
+4. No external HTTP fetcher may follow unvalidated arbitrary URLs without SSRF protections and response-size/timeout caps; outbound email subjects/recipients/headers must block `\r`/`\n` header injection.
+5. `ALLOW_REAL_PII_TO_LLM` must default to `false` until human gate **H6** (paid AI billing & privacy review) is signed off and enforced server-side.
+6. Never log tokens, cookies, API keys, raw resumes, or PII. Never commit `.env*`, `data/store.json`, or `data/resumes/*` (must be gitignored).
+7. Enforce rate limiting, `Idempotency-Key` protection on expensive/state-mutating routes, PDF magic bytes + size (`<= 5 MB`) + non-encrypted + page count (`<= 10`) checks, and server-side fact-check + manual-confirmation guardrails (no UI/API bypass for unverified hallucinated claims or one-click send/apply without user confirmation).
+
+## Rule 10 — Safe Verification Rule
+1. Never delete, skip (`it.skip`), weaken assertions, or hardcode test-specific branches in application code to make tests pass.
+2. Automated tests writing user/job fixtures must isolate state cleanly (temp store, in-memory fixture, or cleanup teardown) and must never pollute live `data/store.json` or production tables.
+3. Always report exact command, directory, exit code, pass/fail/skipped counts, and any unverified test suites (e.g., integration tests, adversarial AI evals, browser Playwright E2E).
+
+## Rule 11 — Multi-Agent Compatibility Rule
+1. Project instructions must remain vendor-neutral and readable by Google AI Studio, Antigravity, Gemini agents, CLI coding tools, and human developers without relying on proprietary IDE-only plugins or hidden memory.
+2. Canonical startup instructions live in `/AGENTS.md`; factual architecture, gap, security, decision, and status ledgers live in `/docs/`. Always update these files when reality changes rather than leaving context only in chat transcripts.
+
+## Rule 12 — Unknowns & Blockers Escalation Format
+Whenever a blocker, unverified runtime/cloud state, missing secret/human approval (`H1`–`H7`), or ambiguous architectural decision prevents verification, escalate immediately using this exact structure:
+
+- **WHAT IS UNKNOWN:** Precise statement of the missing code, cloud state, runtime check, credential, or decision.
+- **WHY IT MATTERS:** Concrete functional, security, data-integrity, or compliance impact.
+- **EVIDENCE AVAILABLE:** Exact inspected files (`file:line`) or command outputs gathered so far.
+- **HOW TO VERIFY:** Exact read-only command, inspection step, or test needed once unlocked.
+- **REQUIRED HUMAN ACTION:** Specific human decision, credential, approval gate (`H1`–`H7`), or infrastructure step requested.
+
+---
 End of blueprint.

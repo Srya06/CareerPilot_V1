@@ -4,13 +4,18 @@ import path from 'node:path';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import { createExpressApp } from './server/app.ts';
+import { getRuntimeConfig } from './server/config.ts';
+import { ensureLiveJobsWarmup } from './server/ingestion.ts';
+import { logEvent } from './server/logger.ts';
+import { createRepository } from './server/repository.ts';
 
 async function startServer() {
-  const app = createExpressApp();
+  const cfg = getRuntimeConfig();
+  const repo = createRepository(cfg);
+  const app = createExpressApp({ config: cfg, repo });
   const port = Number(process.env.PORT) || 3000;
-  const isProd = process.env.NODE_ENV === 'production';
 
-  if (!isProd) {
+  if (!cfg.isProd) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -30,9 +35,23 @@ async function startServer() {
   }
 
   app.listen(port, '0.0.0.0', () => {
-    console.log(`AI Career Companion listening on http://localhost:${port}`);
+    logEvent('info', 'server_started', {
+      port,
+      node_env: cfg.nodeEnv,
+      demo_auth_enabled: cfg.demoAuthEnabled,
+      allow_real_pii_to_llm: cfg.allowRealPiiToLlm,
+    });
+    if (cfg.nodeEnv !== 'test') {
+      void ensureLiveJobsWarmup(repo);
+    }
   });
 }
+
+process.on('unhandledRejection', (reason) => {
+  logEvent('error', 'unhandled_promise_rejection', {
+    error: reason instanceof Error ? reason.message : String(reason),
+  });
+});
 
 startServer().catch((err) => {
   console.error('Failed to start server:', err);

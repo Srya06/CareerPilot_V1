@@ -1,20 +1,36 @@
 import type {
   ApplicationDraft,
   ApplicationRecord,
-  ChatTurn,
+  AtsAuditResult,
+  CareerGrowthAnalytics,
+  CareerRoadmap,
   ConsentRecord,
+  FollowUpRecord,
+  FollowUpStatus,
+  FollowUpTargetKind,
+  InterviewPrepPack,
   JobCardView,
+  JobEvaluationRecord,
+  JobLivenessStatus,
   JobRecord,
+  JobSourceRecord,
+  MatchRecord,
   MatchResult,
   OnboardingStep,
+  OutcomeReason,
+  OutcomeStage,
+  OutreachChannel,
   OutreachMessage,
   ParsedResumePayload,
   QualityReport,
   RecruiterContact,
+  ReportStatus,
   ReportTargetType,
   ResumeEntry,
   ResumeRecord,
   ResumeSkill,
+  StarStoryItem,
+  TailoredResumeVersion,
   UserPreferences,
   UserProfile,
   UserSettings,
@@ -39,6 +55,13 @@ export class ApiError extends Error {
     this.status = status;
     this.code = code;
   }
+}
+
+function makeIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `idem-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
 async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -74,11 +97,21 @@ async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
 export interface HealthResponse {
   status: string;
   version: string;
+  storage_mode?: 'supabase' | 'memory' | 'unavailable';
   gemini_configured: boolean;
   supabase_configured: boolean;
   supabase_schema_ready: boolean;
   jobs_count: number;
   last_ingestion_at: string | null;
+  detail?: string;
+}
+
+export interface AuthConfigResponse {
+  supabase_configured: boolean;
+  supabase_url: string | null;
+  supabase_publishable_key: string | null;
+  demo_auth_enabled: boolean;
+  google_oauth_enabled?: boolean | null;
 }
 
 export interface MeResponse {
@@ -100,14 +133,22 @@ export interface ProfileBundle {
 }
 
 export const api = {
-  health: () => apiFetch<HealthResponse>('/health'),
+  health: async (refresh = false): Promise<HealthResponse> => {
+    const res = await fetch(`/api/health${refresh ? '?refresh=1' : ''}`);
+    const text = await res.text();
+    try {
+      return (text ? JSON.parse(text) : {}) as HealthResponse;
+    } catch {
+      throw new ApiError(res.status, 'error', text || `Health check failed (${res.status})`);
+    }
+  },
 
-  authConfig: () =>
-    apiFetch<{
-      supabase_configured: boolean;
-      supabase_url: string | null;
-      supabase_publishable_key: string | null;
-    }>('/auth/config'),
+  setupSchemaSql: () =>
+    apiFetch<{ path: string; sql: string; v2_path?: string | null; v2_sql?: string | null }>(
+      '/setup/schema-sql'
+    ),
+
+  authConfig: () => apiFetch<AuthConfigResponse>('/auth/config'),
 
   demoAuth: async (mode: 'seeded' | 'fresh', email?: string) => {
     const res = await apiFetch<{ token: string; user_id: string; email: string; onboarded: boolean }>(
@@ -167,6 +208,19 @@ export const api = {
     });
   },
 
+  retryResume: (resumeId: string) =>
+    apiFetch<ResumeRecord>(`/resumes/${encodeURIComponent(resumeId)}/retry`, {
+      method: 'POST',
+    }),
+
+  getResumeSignedUrl: (resumeId: string) =>
+    apiFetch<{ signed_url: string; expires_in_seconds: number }>(
+      `/resumes/${encodeURIComponent(resumeId)}/signed-url`
+    ),
+
+  deleteResume: (resumeId: string) =>
+    apiFetch<void>(`/resumes/${encodeURIComponent(resumeId)}`, { method: 'DELETE' }),
+
   confirmResume: (
     resumeId: string,
     payload: Partial<ParsedResumePayload> & {
@@ -204,6 +258,11 @@ export const api = {
       }
     ),
 
+  getResumeAtsAudit: (resumeId: string, jobId?: string) =>
+    apiFetch<AtsAuditResult>(
+      `/resumes/${encodeURIComponent(resumeId)}/ats-audit${jobId ? `?job_id=${encodeURIComponent(jobId)}` : ''}`
+    ),
+
   listJobs: (params: {
     q?: string;
     city?: string;
@@ -211,14 +270,26 @@ export const api = {
     employment_type?: string;
     source?: string;
     min_score?: string;
+    dedup?: boolean | string;
+    max_age_days?: number | string;
     sort?: string;
+    page?: number | string;
+    page_size?: number | string;
   }) => {
     const sp = new URLSearchParams();
     Object.entries(params).forEach(([k, v]) => {
-      if (v) sp.set(k, v);
+      if (v !== undefined && v !== null && String(v) !== '' && v !== false) {
+        sp.set(k, v === true ? '1' : String(v));
+      }
     });
     const qs = sp.toString();
-    return apiFetch<{ items: JobCardView[]; total: number }>(`/jobs${qs ? `?${qs}` : ''}`);
+    return apiFetch<{
+      items: JobCardView[];
+      total: number;
+      page: number;
+      page_size: number;
+      has_more: boolean;
+    }>(`/jobs${qs ? `?${qs}` : ''}`);
   },
 
   ingestLiveJobs: () =>
@@ -226,19 +297,37 @@ export const api = {
       fetched: number;
       inserted: number;
       updated: number;
-      sources_checked: { name: string; status: string; count: number }[];
+      expired: number;
+      contacts_discovered?: number;
+      sources_checked: { id: string; name: string; status: string; count: number; error?: string }[];
       ran_at: string;
+      fetched_count: number;
+      inserted_count: number;
+      updated_count: number;
+      expired_count: number;
+      sources_json: { id: string; name: string; status: string; count: number; error?: string }[];
     }>('/jobs/ingest', { method: 'POST' }),
 
-  getChatHistory: () => apiFetch<{ turns: ChatTurn[] }>('/chat'),
+  getJob: (id: string) => apiFetch<JobCardView>(`/jobs/${encodeURIComponent(id)}`),
 
-  sendCompanionMessage: (message: string) =>
-    apiFetch<{ turns: ChatTurn[]; action: string; job_ids: string[] }>('/companion/chat', {
+  verifyJobLiveness: (id: string) =>
+    apiFetch<{ status: JobLivenessStatus; http_status: number | null; detail: string; checked_at: string; job: JobRecord }>(
+      `/jobs/${encodeURIComponent(id)}/verify-liveness`,
+      { method: 'POST' }
+    ),
+
+  getJobEvaluation: (id: string) =>
+    apiFetch<{ evaluation: JobEvaluationRecord | null }>(`/jobs/${encodeURIComponent(id)}/evaluation`),
+
+  evaluateJobDeep: (id: string) =>
+    apiFetch<{ evaluation: JobEvaluationRecord; persisted?: boolean }>(`/jobs/${encodeURIComponent(id)}/evaluation`, {
       method: 'POST',
-      body: JSON.stringify({ message }),
     }),
 
-  getJob: (id: string) => apiFetch<JobCardView>(`/jobs/${encodeURIComponent(id)}`),
+  computeAndSaveMatch: (jobId: string) =>
+    apiFetch<{ match: MatchRecord }>(`/jobs/${encodeURIComponent(jobId)}/match`, {
+      method: 'POST',
+    }),
 
   extractPastedJob: (payload: { title: string; company: string; description: string }) =>
     apiFetch<{
@@ -300,6 +389,7 @@ export const api = {
   prepareKit: (job_id: string, questions: string[] = []) =>
     apiFetch<ApplicationRecord>('/applications/prepare', {
       method: 'POST',
+      headers: { 'Idempotency-Key': makeIdempotencyKey() },
       body: JSON.stringify({ job_id, questions }),
     }),
 
@@ -320,23 +410,150 @@ export const api = {
       }
     ),
 
-  approveKit: (appId: string, version: number, override_fact_check = false) =>
+  approveKit: (appId: string, version: number) =>
     apiFetch<ApplicationRecord>(`/applications/${encodeURIComponent(appId)}/approve`, {
       method: 'POST',
-      body: JSON.stringify({ version, override_fact_check }),
+      headers: { 'Idempotency-Key': makeIdempotencyKey() },
+      body: JSON.stringify({ version }),
     }),
 
   updateApplicationStatus: (
     appId: string,
     status: string,
-    opts?: { note?: string; confirmed_by_user?: boolean }
+    opts?: {
+      note?: string;
+      confirmed_by_user?: boolean;
+      outcome_reason?: OutcomeReason;
+      outcome_stage?: OutcomeStage;
+      outcome_note?: string;
+      offer_ctc_lpa?: number;
+    }
   ) =>
     apiFetch<ApplicationRecord>(`/applications/${encodeURIComponent(appId)}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status, ...opts }),
     }),
 
+  listTailoredCvs: (appId: string) =>
+    apiFetch<{ items: TailoredResumeVersion[] }>(`/applications/${encodeURIComponent(appId)}/tailored-cv`),
+
+  generateTailoredCv: (appId: string, resumeId?: string) =>
+    apiFetch<TailoredResumeVersion>(`/applications/${encodeURIComponent(appId)}/tailored-cv`, {
+      method: 'POST',
+      body: JSON.stringify(resumeId ? { resume_id: resumeId } : {}),
+    }),
+
+  downloadTailoredCvPdf: async (appId: string, versionId: string, filename: string): Promise<void> => {
+    const headers = new Headers();
+    if (memoryAccessToken) {
+      headers.set('Authorization', `Bearer ${memoryAccessToken}`);
+    }
+    const res = await fetch(
+      `/api/applications/${encodeURIComponent(appId)}/tailored-cv/${encodeURIComponent(versionId)}/pdf`,
+      { headers }
+    );
+    if (!res.ok) {
+      const txt = await res.text();
+      let detail = `Failed to download PDF (${res.status})`;
+      let code = 'error';
+      try {
+        const parsed = JSON.parse(txt) as { detail?: string; code?: string };
+        if (parsed.detail) detail = parsed.detail;
+        if (parsed.code) code = parsed.code;
+      } catch {
+        // leave default
+      }
+      throw new ApiError(res.status, code, detail);
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+
+  getInterviewPrep: (appId: string) =>
+    apiFetch<{ pack: InterviewPrepPack | null }>(`/applications/${encodeURIComponent(appId)}/interview-prep`),
+
+  generateInterviewPrep: (appId: string) =>
+    apiFetch<{ pack: InterviewPrepPack; persisted?: boolean }>(`/applications/${encodeURIComponent(appId)}/interview-prep`, {
+      method: 'POST',
+    }),
+
+  listFollowUps: (status?: FollowUpStatus) =>
+    apiFetch<{ items: FollowUpRecord[] }>(`/follow-ups${status ? `?status=${encodeURIComponent(status)}` : ''}`),
+
+  createFollowUp: (payload: {
+    target_kind: FollowUpTargetKind;
+    target_id: string;
+    company: string;
+    role_title?: string;
+    due_days?: number;
+    suggested_note: string;
+  }) =>
+    apiFetch<FollowUpRecord>('/follow-ups', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  updateFollowUp: (
+    id: string,
+    patch: { status?: FollowUpStatus; snooze_days?: number; suggested_note?: string }
+  ) =>
+    apiFetch<FollowUpRecord>(`/follow-ups/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+
+  listStarStories: (applicationId?: string) =>
+    apiFetch<{ items: StarStoryItem[] }>(
+      `/star-stories${applicationId ? `?application_id=${encodeURIComponent(applicationId)}` : ''}`
+    ),
+
+  saveStarStory: (payload: {
+    id?: string;
+    application_id?: string;
+    title: string;
+    competency: string;
+    situation: string;
+    task: string;
+    action: string;
+    result: string;
+    reflection?: string;
+    fact_ids: string[];
+  }) =>
+    apiFetch<{
+      story: StarStoryItem;
+      fact_check: { passed: boolean; verdicts: unknown[]; flagged_sentences: string[] };
+    }>('/star-stories', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  deleteStarStory: (id: string) =>
+    apiFetch<void>(`/star-stories/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  getCareerGrowthAnalytics: () => apiFetch<CareerGrowthAnalytics>('/analytics/career-growth'),
+
+  getCareerRoadmap: () => apiFetch<{ roadmap: CareerRoadmap | null }>('/analytics/roadmap'),
+
+  generateCareerRoadmap: () =>
+    apiFetch<{ roadmap: CareerRoadmap; persisted?: boolean }>('/analytics/roadmap', { method: 'POST' }),
+
   listContacts: () => apiFetch<{ items: RecruiterContact[] }>('/contacts'),
+
+  discoverLiveContacts: () =>
+    apiFetch<{
+      discovered_count: number;
+      contacts_added: number;
+      checked_jobs: number;
+      scanned_urls: number;
+      items: RecruiterContact[];
+    }>('/contacts/discover-live', { method: 'POST' }),
 
   createContact: (payload: {
     company: string;
@@ -353,15 +570,16 @@ export const api = {
 
   listOutreach: () => apiFetch<{ items: OutreachMessage[] }>('/outreach'),
 
-  prepareOutreach: (contact_id: string, job_id?: string) =>
+  prepareOutreach: (contact_id: string, job_id?: string, channel: OutreachChannel = 'email') =>
     apiFetch<OutreachMessage>('/outreach/prepare', {
       method: 'POST',
-      body: JSON.stringify({ contact_id, job_id }),
+      headers: { 'Idempotency-Key': makeIdempotencyKey() },
+      body: JSON.stringify({ contact_id, job_id, channel }),
     }),
 
   updateOutreach: (
     id: string,
-    payload: { version: number; recipient: string; subject: string; body: string }
+    payload: { version: number; recipient: string; subject: string; body: string; channel?: OutreachChannel }
   ) =>
     apiFetch<OutreachMessage>(`/outreach/${encodeURIComponent(id)}`, {
       method: 'PATCH',
@@ -376,7 +594,19 @@ export const api = {
   markOutreachSent: (id: string) =>
     apiFetch<OutreachMessage>(`/outreach/${encodeURIComponent(id)}/mark-sent`, {
       method: 'POST',
+      headers: { 'Idempotency-Key': makeIdempotencyKey() },
       body: JSON.stringify({ confirmed_by_user: true }),
+    }),
+
+  markOutreachSentViaGmail: (id: string, gmail_message_id: string, recipient?: string) =>
+    apiFetch<OutreachMessage>(`/outreach/${encodeURIComponent(id)}/mark-sent-gmail`, {
+      method: 'POST',
+      headers: { 'Idempotency-Key': makeIdempotencyKey() },
+      body: JSON.stringify({
+        confirmed_by_user: true,
+        gmail_message_id,
+        ...(recipient ? { recipient } : {}),
+      }),
     }),
 
   discardOutreach: (id: string) =>
@@ -398,6 +628,48 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  adminListReports: (status?: string) =>
+    apiFetch<{ items: QualityReport[] }>(
+      `/admin/reports${status ? `?status=${encodeURIComponent(status)}` : ''}`
+    ),
+
+  adminResolveReport: (
+    id: string,
+    payload: {
+      status: ReportStatus;
+      resolution_note?: string;
+      hide_target_job?: boolean;
+      invalidate_target_contact?: boolean;
+    }
+  ) =>
+    apiFetch<QualityReport>(`/admin/reports/${encodeURIComponent(id)}/resolve`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  adminListSources: () => apiFetch<{ items: JobSourceRecord[] }>('/admin/sources'),
+
+  adminAddOrProbeSource: (payload: {
+    source_type: 'greenhouse' | 'lever' | 'ashby';
+    board_token: string;
+    company_name: string;
+    terms_approved: boolean;
+    probe_only?: boolean;
+  }) =>
+    apiFetch<{
+      source?: JobSourceRecord;
+      probe: { ok: boolean; raw_count: number; india_jobs_count: number; sample_titles: string[]; error?: string };
+    }>('/admin/sources', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  adminPatchSource: (id: string, patch: { enabled?: boolean; reset_circuit_breaker?: boolean }) =>
+    apiFetch<{ source: JobSourceRecord }>(`/admin/sources/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+
   submitPublicReport: (url: string, reason: string) =>
     apiFetch<{ id: string; status: string }>('/public-reports', {
       method: 'POST',
@@ -405,13 +677,6 @@ export const api = {
     }),
 
   exportAccount: () => apiFetch<Record<string, unknown>>('/account/export'),
-
-  getSupabaseSchemaSql: () => apiFetch<{ sql: string }>('/supabase/schema'),
-
-  recheckSupabaseSchema: () =>
-    apiFetch<{ supabase_schema_ready: boolean }>('/supabase/recheck', {
-      method: 'POST',
-    }),
 
   deleteAccount: () =>
     apiFetch<{ deleted: boolean }>('/account', {

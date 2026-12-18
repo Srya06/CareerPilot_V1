@@ -2,13 +2,14 @@ import React from 'react';
 import {
   Briefcase,
   ClipboardCheck,
-  FilePlus2,
   Flag,
   Home,
   LogOut,
   Mail,
   Moon,
+  ShieldAlert,
   Sun,
+  TrendingUp,
   User,
 } from 'lucide-react';
 
@@ -25,13 +26,17 @@ export type AppRoute =
   | '/app/paste-job'
   | '/app/applications'
   | '/app/outreach'
+  | '/app/referrals'
   | '/app/reports'
+  | '/app/growth'
+  | '/app/admin/reports'
   | '/app/profile';
 
 interface ShellProps {
   currentPath: string;
   navigate: (path: string) => void;
   userEmail: string | null;
+  isAdmin?: boolean;
   appsCount?: number;
   referralsCount?: number;
   darkMode: boolean;
@@ -40,12 +45,12 @@ interface ShellProps {
   children: React.ReactNode;
 }
 
-const NAV_ITEMS = [
+const BASE_NAV_ITEMS = [
   { path: '/app/home', label: 'Home', icon: Home },
   { path: '/app/applications', label: 'Applications', icon: ClipboardCheck },
-  { path: '/app/outreach', label: 'Referrals', icon: Mail },
+  { path: '/app/outreach', label: 'Outreach', icon: Mail },
+  { path: '/app/growth', label: 'Growth', icon: TrendingUp },
   { path: '/app/jobs', label: 'All Jobs', icon: Briefcase },
-  { path: '/app/paste-job', label: 'Paste Job', icon: FilePlus2 },
   { path: '/app/reports', label: 'Reports', icon: Flag },
   { path: '/app/profile', label: 'Profile', icon: User },
 ];
@@ -54,6 +59,7 @@ export function WorkspaceShell({
   currentPath,
   navigate,
   userEmail,
+  isAdmin = false,
   appsCount = 0,
   referralsCount = 0,
   darkMode,
@@ -61,14 +67,33 @@ export function WorkspaceShell({
   onSignOut,
   children,
 }: ShellProps) {
+  const navItems = isAdmin
+    ? [...BASE_NAV_ITEMS, { path: '/app/admin/reports', label: 'Moderation', icon: ShieldAlert }]
+    : BASE_NAV_ITEMS;
+
+  const isNavItemActive = (itemPath: string) => {
+    if (itemPath === '/app/home') {
+      return currentPath === '/app/home' || currentPath === '/app/onboarding';
+    }
+    if (itemPath === '/app/outreach') {
+      return (
+        currentPath === '/app/outreach' ||
+        currentPath.startsWith('/app/outreach/') ||
+        currentPath === '/app/referrals'
+      );
+    }
+    return currentPath === itemPath || currentPath.startsWith(`${itemPath}/`);
+  };
+
   const activeTitle =
-    NAV_ITEMS.find((item) => currentPath.startsWith(item.path))?.label ?? 'Companion';
-  const isChatHome = currentPath === '/app/home' || currentPath === '/app/onboarding';
+    navItems.find((item) => isNavItemActive(item.path))?.label ?? 'Workspace';
 
   const MOBILE_NAV = [
     { path: '/app/home', label: 'Home', icon: Home, count: 0 },
-    { path: '/app/applications', label: 'Applications', icon: ClipboardCheck, count: appsCount },
-    { path: '/app/outreach', label: 'Referrals', icon: Mail, count: referralsCount },
+    { path: '/app/jobs', label: 'Jobs', icon: Briefcase, count: 0 },
+    { path: '/app/applications', label: 'Apps', icon: ClipboardCheck, count: appsCount },
+    { path: '/app/outreach', label: 'Outreach', icon: Mail, count: referralsCount },
+    { path: '/app/growth', label: 'Growth', icon: TrendingUp, count: 0 },
     { path: '/app/profile', label: 'Profile', icon: User, count: 0 },
   ];
 
@@ -82,17 +107,14 @@ export function WorkspaceShell({
             onClick={() => navigate('/app/home')}
             className="text-left font-display text-base font-bold tracking-tight text-[#1B1D1B] dark:text-[#ECEDEA] whitespace-nowrap"
           >
-            AI Career Companion
+            CareerPilot
           </button>
         </div>
 
         <nav aria-label="Primary navigation" className="flex-1 px-3 py-4 space-y-1">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
-            const active =
-              item.path === '/app/home'
-                ? currentPath === '/app/home' || currentPath === '/app/onboarding'
-                : currentPath === item.path || currentPath.startsWith(`${item.path}/`);
+            const active = isNavItemActive(item.path);
             const badge =
               item.path === '/app/applications'
                 ? appsCount
@@ -162,12 +184,7 @@ export function WorkspaceShell({
 
       {/* Main Content Area */}
       <div className="flex-1 md:pl-60 flex flex-col min-h-screen">
-        {/* Compact Top Header (hidden on mobile when ConversationalCompanion has its own header) */}
-        <header
-          className={`${
-            isChatHome ? 'hidden md:flex' : 'flex'
-          } sticky top-0 z-20 bg-[#FAF9F6]/95 dark:bg-[#121312]/95 backdrop-blur-sm border-b border-[#E5E2DA] dark:border-[#30332F] px-4 md:px-8 h-14 items-center justify-between gap-4`}
-        >
+        <header className="flex sticky top-0 z-20 bg-[#FAF9F6]/95 dark:bg-[#121312]/95 backdrop-blur-sm border-b border-[#E5E2DA] dark:border-[#30332F] px-4 md:px-8 h-14 items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <span className="md:hidden font-display font-bold text-sm text-[#1B1D1B] dark:text-[#ECEDEA] whitespace-nowrap">
               {activeTitle}
@@ -176,7 +193,7 @@ export function WorkspaceShell({
               {activeTitle}
             </span>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={onToggleDark}
@@ -187,10 +204,10 @@ export function WorkspaceShell({
             </button>
             <button
               type="button"
-              onClick={() => navigate('/app/paste-job')}
+              onClick={() => navigate('/app/jobs')}
               className="px-3.5 py-2 rounded-xl text-xs font-semibold bg-[#1F6F5C] text-white dark:bg-[#5CC2A7] dark:text-[#121312] hover:opacity-95 whitespace-nowrap shrink-0"
             >
-              Paste Job
+              Find Jobs
             </button>
           </div>
         </header>
@@ -200,24 +217,21 @@ export function WorkspaceShell({
         </main>
       </div>
 
-      {/* Floating Mobile Bottom Navigation matching reference screenshots */}
+      {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile navigation"
         className="md:hidden fixed bottom-2.5 inset-x-3 z-30 rounded-[28px] bg-white/95 dark:bg-[#1C1E1C]/95 backdrop-blur-md border border-[#E5E2DA] dark:border-[#30332F] shadow-lg flex items-center justify-around h-15 px-2"
       >
         {MOBILE_NAV.map((item) => {
           const Icon = item.icon;
-          const active =
-            item.path === '/app/home'
-              ? currentPath === '/app/home' || currentPath === '/app/onboarding'
-              : currentPath === item.path || currentPath.startsWith(`${item.path}/`);
+          const active = isNavItemActive(item.path);
           return (
             <button
               key={item.path}
               type="button"
               onClick={() => navigate(item.path)}
               aria-current={active ? 'page' : undefined}
-              className={`relative flex flex-col items-center justify-center min-w-[60px] min-h-[44px] px-2 rounded-2xl text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6F5C] ${
+              className={`relative flex flex-col items-center justify-center min-w-[46px] min-h-[44px] px-1.5 rounded-2xl text-[10px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6F5C] ${
                 active
                   ? 'text-[#1B1D1B] dark:text-[#5CC2A7] font-semibold'
                   : 'text-[#7A7E78] dark:text-[#A5AAA4]'

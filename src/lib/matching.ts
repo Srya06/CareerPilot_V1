@@ -94,7 +94,7 @@ export const SKILL_ALIASES: Record<string, string> = {
 };
 
 export function canonicalizeSkill(raw: string): string {
-  const cleaned = raw.trim().toLowerCase().replace(/\s+/g, ' ');
+  const cleaned = (raw ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
   return SKILL_ALIASES[cleaned] ?? cleaned;
 }
 
@@ -130,7 +130,7 @@ const DISPLAY_SKILL_MAP: Record<string, string> = {
 };
 
 export function formatSkillName(canonical: string): string {
-  const clean = canonical.trim().toLowerCase();
+  const clean = canonicalizeSkill(canonical);
   return DISPLAY_SKILL_MAP[clean] ?? clean.charAt(0).toUpperCase() + clean.slice(1);
 }
 

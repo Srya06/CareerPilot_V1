@@ -52,7 +52,7 @@ export function OnboardingFlow({ initialStep, initialEmail, onComplete }: Onboar
   const [age18Checked, setAge18Checked] = useState(false);
   const [resumeConsentChecked, setResumeConsentChecked] = useState(false);
 
-  const [sources, setSources] = useState<string[]>(['greenhouse', 'lever', 'ashby']);
+  const [sources, setSources] = useState<string[]>(['greenhouse', 'lever', 'ashby', 'remotive', 'arbeitnow']);
   const [roles, setRoles] = useState<string[]>(['Backend Engineer', 'Full-Stack Developer']);
   const [customRole, setCustomRole] = useState('');
   const [cities, setCities] = useState<string[]>(['Bengaluru']);
@@ -354,11 +354,13 @@ export function OnboardingFlow({ initialStep, initialEmail, onComplete }: Onboar
               <p className="text-xs text-[#5D625D] dark:text-[#A5AAA4]">
                 Why we ask: We only connect to permitted public ATS boards and never scrape restricted portals.
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {[
                   { id: 'greenhouse', label: 'Greenhouse Boards' },
                   { id: 'lever', label: 'Lever Boards' },
                   { id: 'ashby', label: 'Ashby Boards' },
+                  { id: 'remotive', label: 'Remotive Remote' },
+                  { id: 'arbeitnow', label: 'Arbeitnow Public' },
                 ].map((src) => {
                   const selected = sources.includes(src.id);
                   return (
