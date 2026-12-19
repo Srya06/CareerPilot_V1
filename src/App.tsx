@@ -12,6 +12,10 @@ import { HomeView, JobDetailView, JobsFeedView, PasteJobView } from './component
 import { ApplicationDetailView, ApplicationsTrackerView } from './components/ApplicationsView.tsx';
 import { OutreachView } from './components/OutreachView.tsx';
 import { GrowthView } from './components/GrowthView.tsx';
+import { CareerTwinView } from './components/os/CareerTwinView.tsx';
+import { TrustAndNetworkView } from './components/os/TrustAndNetworkView.tsx';
+import { AutopilotView } from './components/os/AutopilotView.tsx';
+import { InterviewLabView } from './components/os/InterviewLabView.tsx';
 import {
   AdminModerationView,
   ProfileSettingsView,
@@ -328,6 +332,18 @@ export default function App() {
     }
     if (path === '/app/growth') {
       return <GrowthView navigate={navigate} />;
+    }
+    if (path === '/app/twin') {
+      return <CareerTwinView navigate={navigate} />;
+    }
+    if (path === '/app/trust') {
+      return <TrustAndNetworkView navigate={navigate} />;
+    }
+    if (path === '/app/autopilot') {
+      return <AutopilotView navigate={navigate} />;
+    }
+    if (path === '/app/interview-lab') {
+      return <InterviewLabView />;
     }
     if (path === '/app/reports') {
       return <ReportsView />;

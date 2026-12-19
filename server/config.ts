@@ -1,3 +1,5 @@
+import { resolveFeatureFlags, type CareerPilotFeatureFlags } from './featureFlags.ts';
+
 export interface RuntimeConfig {
   nodeEnv: string;
   isProd: boolean;
@@ -15,6 +17,7 @@ export interface RuntimeConfig {
   supabaseSecretKey: string | null;
   supabaseJwtAlgs: ('RS256' | 'ES256' | 'EdDSA')[];
   sentryDsn: string | null;
+  featureFlags: CareerPilotFeatureFlags;
 }
 
 const ALLOWED_ASYMMETRIC_ALGS = new Set(['RS256', 'ES256', 'EdDSA']);
@@ -74,5 +77,6 @@ export function getRuntimeConfig(env: NodeJS.ProcessEnv = process.env): RuntimeC
     supabaseSecretKey,
     supabaseJwtAlgs: rawAlgs.length > 0 ? rawAlgs : ['RS256', 'ES256'],
     sentryDsn: (env.SENTRY_DSN || '').trim() || null,
+    featureFlags: resolveFeatureFlags(env),
   };
 }

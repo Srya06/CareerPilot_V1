@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import type { RuntimeConfig } from '../config.ts';
+import { resolveFeatureFlags } from '../featureFlags.ts';
 import type { CandidateFact, ParsedResumePayload } from '../../src/types.ts';
 import { IsolatedDevMemoryRepository } from '../repository.ts';
 import { containsRawContactPii, scrubPiiFromText } from './privacy.ts';
@@ -31,6 +32,7 @@ function makeTestConfig(overrides: Partial<RuntimeConfig> = {}): RuntimeConfig {
     supabaseSecretKey: null,
     supabaseJwtAlgs: ['RS256', 'ES256'],
     sentryDsn: null,
+    featureFlags: resolveFeatureFlags({}),
     ...overrides,
   };
 }

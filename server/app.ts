@@ -92,6 +92,7 @@ import {
   isSupabaseEnvConfigured,
   uploadResumePdfStrict,
 } from './supabaseSync.ts';
+import { createV2OsRouter } from './v2OsRouter.ts';
 import {
   AdminResolveReportSchema,
   AdminSourceCreateSchema,
@@ -246,6 +247,7 @@ export function createApiRouter(deps: AppDependencies = {}): express.Router {
       supabase_publishable_key: pub.supabasePublishableKey,
       demo_auth_enabled: cfg.demoAuthEnabled && !cfg.isProd,
       google_oauth_enabled: googleOauthEnabled,
+      feature_flags: cfg.featureFlags,
     });
   });
 
@@ -2880,6 +2882,17 @@ export function createApiRouter(deps: AppDependencies = {}): express.Router {
       }
       const outcome = await getRepo().deleteAccountData(req.user!.userId, getConfig());
       res.status(202).json(outcome);
+    })
+  );
+
+  // CareerPilot OS V2 additive innovation routes (feature-flag gated, zero impact on V1)
+  router.use(
+    '/v2',
+    createV2OsRouter({
+      getRepo,
+      getFlags: () => getConfig().featureFlags,
+      requireAuth,
+      requireAdmin,
     })
   );
 

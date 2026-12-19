@@ -1,17 +1,22 @@
 import React from 'react';
 import {
+  Bot,
   Briefcase,
   ClipboardCheck,
   Flag,
   Home,
+  Layers,
   LogOut,
   Mail,
+  MessageSquareText,
   Moon,
   ShieldAlert,
+  ShieldCheck,
   Sun,
   TrendingUp,
   User,
 } from 'lucide-react';
+import { OfflineWorkspaceBar } from './os/OfflineWorkspaceBar.tsx';
 
 export type AppRoute =
   | '/'
@@ -30,7 +35,11 @@ export type AppRoute =
   | '/app/reports'
   | '/app/growth'
   | '/app/admin/reports'
-  | '/app/profile';
+  | '/app/profile'
+  | '/app/twin'
+  | '/app/trust'
+  | '/app/autopilot'
+  | '/app/interview-lab';
 
 interface ShellProps {
   currentPath: string;
@@ -53,6 +62,13 @@ const BASE_NAV_ITEMS = [
   { path: '/app/jobs', label: 'All Jobs', icon: Briefcase },
   { path: '/app/reports', label: 'Reports', icon: Flag },
   { path: '/app/profile', label: 'Profile', icon: User },
+];
+
+const OS_NAV_ITEMS = [
+  { path: '/app/twin', label: 'Digital Twin', icon: Layers },
+  { path: '/app/trust', label: 'Trust Index', icon: ShieldCheck },
+  { path: '/app/autopilot', label: 'Autopilot', icon: Bot },
+  { path: '/app/interview-lab', label: 'Interview Lab', icon: MessageSquareText },
 ];
 
 export function WorkspaceShell({
@@ -86,7 +102,7 @@ export function WorkspaceShell({
   };
 
   const activeTitle =
-    navItems.find((item) => isNavItemActive(item.path))?.label ?? 'Workspace';
+    [...navItems, ...OS_NAV_ITEMS].find((item) => isNavItemActive(item.path))?.label ?? 'Workspace';
 
   const MOBILE_NAV = [
     { path: '/app/home', label: 'Home', icon: Home, count: 0 },
@@ -111,7 +127,7 @@ export function WorkspaceShell({
           </button>
         </div>
 
-        <nav aria-label="Primary navigation" className="flex-1 px-3 py-4 space-y-1">
+        <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = isNavItemActive(item.path);
@@ -151,6 +167,32 @@ export function WorkspaceShell({
               </button>
             );
           })}
+
+          <div className="pt-4 mt-4 border-t border-[#E5E2DA] dark:border-[#30332F] space-y-1">
+            <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-[#7A7E78] dark:text-[#7D837C]">
+              OS Labs
+            </p>
+            {OS_NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const active = isNavItemActive(item.path);
+              return (
+                <button
+                  key={item.path}
+                  type="button"
+                  onClick={() => navigate(item.path)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F6F5C] ${
+                    active
+                      ? 'bg-[#1F6F5C] text-white dark:bg-[#5CC2A7] dark:text-[#121312]'
+                      : 'text-[#5D625D] dark:text-[#A5AAA4] hover:bg-[#E7E4DC] dark:hover:bg-[#272A27] hover:text-[#1B1D1B] dark:hover:text-[#ECEDEA]'
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </nav>
 
         <div className="p-4 border-t border-[#E5E2DA] dark:border-[#30332F] space-y-3">
@@ -194,6 +236,7 @@ export function WorkspaceShell({
             </span>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
+            <OfflineWorkspaceBar />
             <button
               type="button"
               onClick={onToggleDark}

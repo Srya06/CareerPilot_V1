@@ -42,8 +42,7 @@ jobs:
           USE_MOCK_LLM: 'true'
           ALLOW_REAL_PII_TO_LLM: 'false'
           ENABLE_DEMO_AUTH: 'true'
-        run: |
-          npx tsx --test src/lib/matching.test.ts src/lib/safety.test.ts src/lib/jobIntelligence.test.ts src/lib/atsAudit.test.ts src/lib/careerAnalytics.test.ts server/ai/evals.test.ts server/app.test.ts
+        run: npm test
 
       - name: Production Vite Build
         run: npm run build

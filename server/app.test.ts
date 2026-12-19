@@ -5,6 +5,7 @@ import http from 'node:http';
 import zlib from 'node:zlib';
 import { createExpressApp } from './app.ts';
 import type { RuntimeConfig } from './config.ts';
+import { resolveFeatureFlags } from './featureFlags.ts';
 import { signDemoToken } from './auth.ts';
 import { IsolatedDevMemoryRepository, RepositoryError } from './repository.ts';
 import { FakeLLMProvider } from './ai/provider.ts';
@@ -36,6 +37,7 @@ function makeConfig(overrides: Partial<RuntimeConfig> = {}): RuntimeConfig {
     supabaseSecretKey: null,
     supabaseJwtAlgs: ['RS256', 'ES256'],
     sentryDsn: null,
+    featureFlags: resolveFeatureFlags({}),
     ...overrides,
   };
 }

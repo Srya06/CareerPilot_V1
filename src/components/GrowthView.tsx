@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { CareerGrowthAnalytics, CareerRoadmap } from '../types.ts';
 import { api } from '../lib/api.ts';
+import { AppIntelligenceSection } from './os/AppIntelligenceSection.tsx';
 
 const ROADMAP_CACHE_KEY = 'cp_cached_roadmap_v2';
 
@@ -421,6 +422,8 @@ export function GrowthView({ navigate }: { navigate: (path: string) => void }) {
           </section>
         </>
       )}
+
+      <AppIntelligenceSection />
     </div>
   );
 }

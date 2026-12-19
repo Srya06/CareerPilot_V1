@@ -35,6 +35,14 @@ import type {
   UserProfile,
   UserSettings,
 } from '../types.ts';
+import type { ApplicationIntelligenceReport } from './applicationIntelligence.ts';
+import type { CareerDigitalTwin, SkillGraphSnapshot } from './careerTwin.ts';
+import type {
+  InterviewAnswerEvaluation,
+  InterviewDifficulty,
+  InterviewLabSession,
+} from './interviewLab.ts';
+import type { JobTrustScore, SharedIntelligenceNetworkSummary } from './jobTrust.ts';
 
 // Hold Bearer token strictly in JS memory (per security policy)
 let memoryAccessToken: string | null = null;
@@ -106,12 +114,86 @@ export interface HealthResponse {
   detail?: string;
 }
 
+export interface FeatureFlagsMap {
+  CAREERPILOT_V2_ENABLED: boolean;
+  CAREER_TWIN_ENABLED: boolean;
+  CAREER_AUTOPILOT_ENABLED: boolean;
+  SKILL_GRAPH_ENABLED: boolean;
+  INTERVIEW_LAB_ENABLED: boolean;
+  JOB_TRUST_INDEX_ENABLED: boolean;
+  SHARED_INTELLIGENCE_ENABLED: boolean;
+}
+
 export interface AuthConfigResponse {
   supabase_configured: boolean;
   supabase_url: string | null;
   supabase_publishable_key: string | null;
   demo_auth_enabled: boolean;
   google_oauth_enabled?: boolean | null;
+  feature_flags?: FeatureFlagsMap;
+}
+
+export interface ProviderRegistryItem {
+  id: string;
+  display_name: string;
+  category: 'ats_api' | 'public_feed';
+  status: 'live_active' | 'planned_investigation';
+  official_api: boolean;
+  requires_auth: boolean;
+  terms_note: string;
+  host: string | null;
+  supports_incremental: boolean;
+  supports_liveness: boolean;
+}
+
+export interface JobTrustDirectoryItem {
+  job_id: string;
+  company: string;
+  title: string;
+  city: string | null;
+  source_type: string;
+  url: string | null;
+  posted_at: string | null;
+  liveness_status: string;
+  trust: JobTrustScore;
+}
+
+export interface AutopilotRuleDTO {
+  rule_key: string;
+  title: string;
+  description: string;
+  enabled: boolean;
+  cadence: 'daily' | 'weekly' | 'on_event';
+  threshold: number | null;
+  requires_approval_for_external: true;
+  external_scope_note?: string;
+  last_run_at: string | null;
+  last_status: 'idle' | 'succeeded' | 'skipped_locked' | 'dead_letter';
+}
+
+export interface AutopilotExecutionLogDTO {
+  id: string;
+  user_id: string;
+  rule_key: string;
+  run_key: string;
+  status: 'succeeded' | 'skipped_duplicate' | 'skipped_paused' | 'failed' | 'dead_letter';
+  attempts: number;
+  summary: string;
+  notifications_created: number;
+  created_at: string;
+}
+
+export interface CareerNotificationDTO {
+  id: string;
+  user_id: string;
+  rule_key: string;
+  severity: 'info' | 'action_needed' | 'warning';
+  title: string;
+  body: string;
+  action_href?: string;
+  read: boolean;
+  dismissed: boolean;
+  created_at: string;
 }
 
 export interface MeResponse {
@@ -683,4 +765,89 @@ export const api = {
       method: 'DELETE',
       body: JSON.stringify({ confirm: 'DELETE' }),
     }),
+
+  // --- CareerPilot OS V2 Additive Endpoints ---
+  getV2Flags: () => apiFetch<{ feature_flags: FeatureFlagsMap }>('/v2/flags'),
+
+  getProviderRegistry: () =>
+    apiFetch<{
+      providers: ProviderRegistryItem[];
+      configured_boards_count: number;
+      active_boards_count: number;
+    }>('/v2/providers'),
+
+  getCareerTwin: () => apiFetch<{ twin: CareerDigitalTwin }>('/v2/twin'),
+
+  getSkillGraph: () => apiFetch<{ graph: SkillGraphSnapshot }>('/v2/skill-graph'),
+
+  getJobTrustIndex: () =>
+    apiFetch<{ items: JobTrustDirectoryItem[]; total: number }>('/v2/jobs/trust-index'),
+
+  getJobTrust: (jobId: string) =>
+    apiFetch<{ trust: JobTrustScore }>(`/v2/jobs/${encodeURIComponent(jobId)}/trust`),
+
+  getSharedIntelligenceNetwork: () =>
+    apiFetch<{ network: SharedIntelligenceNetworkSummary }>('/v2/intelligence/network'),
+
+  getApplicationIntelligence: () =>
+    apiFetch<{ report: ApplicationIntelligenceReport }>('/v2/analytics/application-intelligence'),
+
+  getAutopilot: () =>
+    apiFetch<{
+      rules: AutopilotRuleDTO[];
+      logs: AutopilotExecutionLogDTO[];
+      notifications: CareerNotificationDTO[];
+      unread_count: number;
+    }>('/v2/autopilot'),
+
+  patchAutopilotRule: (
+    ruleKey: string,
+    patch: { enabled?: boolean; cadence?: 'daily' | 'weekly' | 'on_event'; threshold?: number | null }
+  ) =>
+    apiFetch<{ rule: AutopilotRuleDTO }>(`/v2/autopilot/${encodeURIComponent(ruleKey)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+
+  runAutopilotRule: (ruleKey: string, runKey?: string) =>
+    apiFetch<{
+      log: AutopilotExecutionLogDTO;
+      notifications: CareerNotificationDTO[];
+      rule: AutopilotRuleDTO;
+    }>(`/v2/autopilot/${encodeURIComponent(ruleKey)}/run`, {
+      method: 'POST',
+      body: JSON.stringify(runKey ? { run_key: runKey } : {}),
+    }),
+
+  getNotifications: () =>
+    apiFetch<{ items: CareerNotificationDTO[]; unread_count: number }>('/v2/notifications'),
+
+  patchNotification: (id: string, patch: { read?: boolean; dismissed?: boolean }) =>
+    apiFetch<{ notification: CareerNotificationDTO }>(`/v2/notifications/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    }),
+
+  listInterviewLabSessions: () =>
+    apiFetch<{ items: InterviewLabSession[] }>('/v2/interview-lab/sessions'),
+
+  createInterviewLabSession: (payload: {
+    job_id?: string;
+    role_title?: string;
+    company?: string;
+    difficulty?: InterviewDifficulty;
+  }) =>
+    apiFetch<{ session: InterviewLabSession }>('/v2/interview-lab/sessions', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  submitInterviewLabAnswer: (sessionId: string, question_id: string, answer: string) =>
+    apiFetch<{ evaluation: InterviewAnswerEvaluation; session: InterviewLabSession }>(
+      `/v2/interview-lab/sessions/${encodeURIComponent(sessionId)}/answer`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ question_id, answer }),
+      }
+    ),
 };

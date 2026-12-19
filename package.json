@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test": "tsx --test src/lib/matching.test.ts src/lib/safety.test.ts src/lib/jobIntelligence.test.ts src/lib/atsAudit.test.ts src/lib/careerAnalytics.test.ts src/lib/hrContactExtraction.test.ts server/ai/evals.test.ts server/app.test.ts"
+    "test": "tsx --test src/lib/matching.test.ts src/lib/safety.test.ts src/lib/jobIntelligence.test.ts src/lib/atsAudit.test.ts src/lib/careerAnalytics.test.ts src/lib/hrContactExtraction.test.ts src/lib/careerTwin.test.ts src/lib/jobTrust.test.ts src/lib/applicationIntelligence.test.ts src/lib/interviewLab.test.ts src/lib/localWorkspace.test.ts server/ai/evals.test.ts server/featureFlags.test.ts server/autopilot.test.ts server/app.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
